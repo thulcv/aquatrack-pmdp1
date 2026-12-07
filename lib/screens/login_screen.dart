@@ -109,7 +109,6 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const SizedBox(height: 25),
 
-                // Logo
                 Container(
                   height: 75,
                   width: 75,
@@ -152,7 +151,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 35),
 
-                // Email
                 TextFormField(
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -177,7 +175,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 18),
 
-                // Password
                 TextFormField(
                   controller: passwordController,
                   obscureText: obscurePassword,

@@ -1,39 +1,55 @@
-class WaterUsage {
+abstract class WaterUsage {
   final String id;
-  final String activity;
-  final double litres;
-  final String category;
   final DateTime date;
-  final String? note;
+  final String note;
+  const WaterUsage(this.id, this.date, this.note);
 
-  WaterUsage({
-    required this.id,
-    required this.activity,
-    required this.litres,
-    required this.category,
-    required this.date,
-    this.note,
-  });
+  String get category;
+  double get litres;
+  String get activity;
+}
 
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'activity': activity,
-      'litres': litres,
-      'category': category,
-      'date': date.toIso8601String(),
-      'note': note,
-    };
-  }
+class ShowerUsage extends WaterUsage {
+  final int minutes;
+  const ShowerUsage(super.id, super.date, this.minutes, [super.note = '']);
+  @override
+  String get category => 'shower';
+  @override
+  double get litres => minutes * 9.0;
+  @override
+  String get activity => 'Shower ($minutes min)';
+}
 
-  factory WaterUsage.fromMap(Map<String, dynamic> map) {
-    return WaterUsage(
-      id: map['id'],
-      activity: map['activity'],
-      litres: (map['litres'] as num).toDouble(),
-      category: map['category'],
-      date: DateTime.parse(map['date']),
-      note: map['note'],
-    );
-  }
+class LaundryUsage extends WaterUsage {
+  final int loads;
+  const LaundryUsage(super.id, super.date, this.loads, [super.note = '']);
+  @override
+  String get category => 'laundry';
+  @override
+  double get litres => loads * 60.0;
+  @override
+  String get activity => 'Laundry ($loads load${loads == 1 ? '' : 's'})';
+}
+
+class GardenUsage extends WaterUsage {
+  final int minutes;
+  const GardenUsage(super.id, super.date, this.minutes, [super.note = '']);
+  @override
+  String get category => 'garden';
+  @override
+  double get litres => minutes * 15.0;
+  @override
+  String get activity => 'Garden ($minutes min)';
+}
+
+class KitchenUsage extends WaterUsage {
+  final double measuredLitres;
+  const KitchenUsage(super.id, super.date, this.measuredLitres,
+      [super.note = '']);
+  @override
+  String get category => 'kitchen';
+  @override
+  double get litres => measuredLitres;
+  @override
+  String get activity => 'Kitchen (${measuredLitres.toStringAsFixed(0)} L)';
 }

@@ -160,7 +160,6 @@ class _OtpScreenState extends State<OtpScreen> {
 
               const SizedBox(height: 30),
 
-              // DEMO ONLY: Display the generated code.
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),

@@ -99,7 +99,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 const SizedBox(height: 30),
 
-                // Name
                 TextFormField(
                   controller: nameController,
                   textCapitalization: TextCapitalization.words,
@@ -117,7 +116,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 const SizedBox(height: 18),
 
-                // Email
                 TextFormField(
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -142,7 +140,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 const SizedBox(height: 18),
 
-                // Password
                 TextFormField(
                   controller: passwordController,
                   obscureText: obscurePassword,
@@ -181,7 +178,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 const SizedBox(height: 18),
 
-                // Confirm password
                 TextFormField(
                   controller: confirmController,
                   obscureText: obscureConfirm,

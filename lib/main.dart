@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
-import 'screens/login_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'services/notification_service.dart';
+import 'services/usage_repository.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await UsageRepository.instance.seedIfEmpty();
   await NotificationService.initialize();
+
   runApp(const AquaTrackApp());
 }
 
@@ -51,26 +55,19 @@ class AquaTrackApp extends StatelessWidget {
           labelStyle: const TextStyle(color: darkBlue),
           prefixIconColor: primary,
           suffixIconColor: Colors.grey,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 18,
-          ),
+          contentPadding:
+          const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(
-              color: Color(0xFFE5EEF2),
-            ),
+            borderSide: const BorderSide(color: Color(0xFFE5EEF2)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(
-              color: primary,
-              width: 1.5,
-            ),
+            borderSide: const BorderSide(color: primary, width: 1.5),
           ),
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
@@ -89,7 +86,7 @@ class AquaTrackApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const LoginScreen(),
+      home: const OnboardingScreen(),
     );
   }
 }

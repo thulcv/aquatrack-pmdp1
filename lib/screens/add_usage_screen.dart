@@ -1,113 +1,132 @@
 import 'package:flutter/material.dart';
 import '../models/water_usage.dart';
-import '../services/usage_repository.dart';
+import '../services/database_helper.dart';
 
 class AddUsageScreen extends StatefulWidget {
-  final WaterUsage? usage;
-  const AddUsageScreen({super.key, this.usage});
+  final WaterUsage? existing; // null = create, otherwise = edit
+  const AddUsageScreen({super.key, this.existing});
   @override
   State<AddUsageScreen> createState() => _AddUsageScreenState();
 }
 
 class _AddUsageScreenState extends State<AddUsageScreen> {
-  final formKey = GlobalKey<FormState>();
-  late TextEditingController amountController;
-  late TextEditingController noteController;
-  String category = 'shower';
-  bool saving = false;
+  final _formKey = GlobalKey<FormState>();
+  late String _category;
+  late DateTime _date;
+  late final TextEditingController _qty;
+  late final TextEditingController _note;
+  bool _saving = false;
 
-  final categories = ['shower', 'laundry', 'garden', 'kitchen'];
-
-  String get amountLabel {
-    switch (category) {
-      case 'shower': case 'garden': return 'Duration (minutes)';
-      case 'laundry': return 'Number of Loads';
-      case 'kitchen': return 'Water Used (litres)';
-      default: return 'Amount';
-    }
-  }
+  static const _units = {
+    'shower': 'minutes',
+    'laundry': 'loads',
+    'garden': 'minutes',
+    'kitchen': 'litres',
+  };
 
   @override
   void initState() {
     super.initState();
-    category = widget.usage?.category ?? 'shower';
-    String initial = '';
-    final u = widget.usage;
-    if (u is ShowerUsage) initial = u.minutes.toString();
-    if (u is GardenUsage) initial = u.minutes.toString();
-    if (u is LaundryUsage) initial = u.loads.toString();
-    if (u is KitchenUsage) initial = u.measuredLitres.toString();
-    amountController = TextEditingController(text: initial);
-    noteController = TextEditingController(text: u?.note ?? '');
+    final e = widget.existing;
+    _category = e?.category ?? 'shower';
+    _date = e?.date ?? DateTime.now();
+    _qty = TextEditingController(text: e == null ? '' : _fmt(e.quantity));
+    _note = TextEditingController(text: e?.note ?? '');
   }
 
   @override
   void dispose() {
-    amountController.dispose();
-    noteController.dispose();
+    _qty.dispose();
+    _note.dispose();
     super.dispose();
   }
 
-  Future<void> save() async {
-    if (!formKey.currentState!.validate()) return;
-    setState(() => saving = true);
+  String _fmt(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
-    final id = widget.usage?.id ?? UsageRepository.instance.nextId();
-    final date = widget.usage?.date ?? DateTime.now();
-    final note = noteController.text;
-    final value = double.parse(amountController.text);
+  Future<void> _pickDate() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (d != null) setState(() => _date = d);
+  }
 
-    WaterUsage record;
-    switch (category) {
-      case 'shower': record = ShowerUsage(id, date, value.toInt(), note); break;
-      case 'laundry': record = LaundryUsage(id, date, value.toInt(), note); break;
-      case 'garden': record = GardenUsage(id, date, value.toInt(), note); break;
-      case 'kitchen': default: record = KitchenUsage(id, date, value, note); break;
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    try {
+      final db = DatabaseHelper.instance;
+      final householdId = widget.existing?.householdId ?? (await db.getDefaultHousehold()).id!;
+      final usage = WaterUsage.build(
+        category: _category,
+        quantity: double.parse(_qty.text.trim()),
+        id: widget.existing?.id,
+        householdId: householdId,
+        date: _date,
+        note: _note.text.trim(),
+      );
+      if (widget.existing == null) {
+        await db.insertUsage(usage); // CREATE
+      } else {
+        await db.updateUsage(usage); // UPDATE
+      }
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save: $e')));
     }
-
-    if (widget.usage != null) {
-      await UsageRepository.instance.update(record);
-    } else {
-      await UsageRepository.instance.add(record);
-    }
-
-    if (!mounted) return;
-    Navigator.pop(context, record);
   }
 
   @override
   Widget build(BuildContext context) {
+    final editing = widget.existing != null;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.usage == null ? 'Add Water Usage' : 'Edit Water Usage')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      appBar: AppBar(title: Text(editing ? 'Edit Usage' : 'Add Usage')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
         child: Form(
-          key: formKey,
-          child: Column(
+          key: _formKey,
+          child: ListView(
             children: [
               DropdownButtonFormField<String>(
-                value: category,
+                value: _category,
                 decoration: const InputDecoration(labelText: 'Category'),
-                items: categories.map((item) => DropdownMenuItem(value: item, child: Text(item[0].toUpperCase() + item.substring(1)))).toList(),
-                onChanged: (value) { if (value != null) { setState(() { category = value; amountController.clear(); }); } },
+                items: _units.keys
+                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .toList(),
+                onChanged: (v) => setState(() => _category = v!),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TextFormField(
-                controller: amountController,
-                keyboardType: category == 'kitchen' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.number,
-                decoration: InputDecoration(labelText: amountLabel),
+                controller: _qty,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: 'Amount (${_units[_category]})'),
                 validator: (v) {
-                  final val = double.tryParse(v ?? '');
-                  if (val == null || val <= 0) return 'Enter a valid number > 0';
+                  final n = double.tryParse((v ?? '').trim());
+                  if (n == null || n <= 0) return 'Enter a number greater than 0';
                   return null;
                 },
               ),
-              const SizedBox(height: 16),
-              TextFormField(controller: noteController, maxLines: 3, decoration: const InputDecoration(labelText: 'Notes (Optional)')),
-              const SizedBox(height: 25),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Date'),
+                subtitle: Text(_date.toIso8601String().substring(0, 10)),
+                trailing: const Icon(Icons.calendar_today),
+                onTap: _pickDate,
+              ),
+              TextFormField(
+                controller: _note,
+                decoration: const InputDecoration(labelText: 'Note (optional)'),
+              ),
+              const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: saving ? null : save,
-                child: saving ? const CircularProgressIndicator(color: Colors.white) : const Text('Save Usage'),
+                onPressed: _saving ? null : _save,
+                child: Text(_saving ? 'Saving...' : (editing ? 'Update' : 'Save')),
               ),
             ],
           ),

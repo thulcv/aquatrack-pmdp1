@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'screens/onboarding_screen.dart';
 import 'services/notification_service.dart';
-import 'services/usage_repository.dart';
+import 'services/database_helper.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await UsageRepository.instance.seedIfEmpty();
+  // Creates aquatrack.db and both tables on first run
+  await DatabaseHelper.instance.database;
   await NotificationService.initialize();
 
   runApp(const AquaTrackApp());
